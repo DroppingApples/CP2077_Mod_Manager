@@ -26,7 +26,7 @@ share/python-wheels/
 *.egg
 db/
 Downloads/
-src/pycalc.py
+screenshot.png
 MANIFEST
 
 # Notes

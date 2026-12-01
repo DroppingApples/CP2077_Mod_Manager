@@ -43,7 +43,9 @@ class Mod:
         self.tree: set[Path] | None = tree
 
     def __repr__(self):
+        """Print mod name and version."""
         return f"{self.name} V{self.version}"
 
     def __eq__(self, other):
+        """Compare mods by lexical ordering of mod names."""
         return isinstance(other, Mod) and self.name == other.name

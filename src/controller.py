@@ -39,7 +39,7 @@ class M3:
 
     def _add_mod_to_table(self, mod: Mod) -> None:
         """
-        Add mod name, version and install status to mod table.
+        Add mod's name, version and install status to mod table.
 
         Parameters
         ----------
@@ -87,16 +87,17 @@ class M3:
         self._connect_game_folder_button_to_file_dialog()
         self._connect_active_mod_table_row_to_install_action()
         self._connect_active_mod_table_row_to_uninstall_action()
-
         self._connect_install_button_to_install_mod_handler()
         self._connect_uninstall_button_to_uinstall_mod_handler()
 
     def _connect_active_mod_table_row_to_install_action(self) -> None:
+        """Mod table row selection trigger for install button."""
         self._view.mod_table.cellClicked.connect(
             self._ready_install_candidate,
         )
 
     def _connect_active_mod_table_row_to_uninstall_action(self) -> None:
+        """Mod table row selection trigger for uninstall button."""
         self._view.mod_table.cellClicked.connect(
             self._ready_uninstall_candidate,
         )
@@ -107,6 +108,15 @@ class M3:
     #     )
 
     def _ready_install_candidate(self, row, _) -> None:
+        """
+        Logic to select mod for installation.
+
+        Parameters
+        ----------
+        row: int
+            Row index of the selected mod in the mod table.
+
+        """
         self._selected_row: int = row
         mod_item: QTableWidgetItem | None = self._view.mod_table.item(row, 0)
         if mod_item:
@@ -130,6 +140,15 @@ class M3:
             )
 
     def _ready_uninstall_candidate(self, row, _) -> None:
+        """
+        Logic to select mod for uninstallation.
+
+        Parameters
+        ----------
+        row: int
+            Row index of the selected mod in the mod table.
+
+        """
         self._selected_row: int = row
         mod_item: QTableWidgetItem | None = self._view.mod_table.item(row, 0)
         if mod_item:
@@ -153,31 +172,37 @@ class M3:
             )
 
     def _connect_search_button_to_search_for_mods_handler(self) -> None:
+        """Run online search handler function upon pressing search."""
         self._view.search_button.clicked.connect(
             self._search_for_mods_handler,
         )
 
     def _connect_download_button_to_download_mod_handler(self) -> None:
+        """Run download methods when clicking download button."""
         self._view.download_button.clicked.connect(
             self._download_mod_handler,
         )
 
     def _connect_game_folder_button_to_file_dialog(self) -> None:
+        """Show folder selection modal dialog when clicking select."""
         self._view.game_folder_button.clicked.connect(
             self._set_game_folder,
         )
 
     def _connect_install_button_to_install_mod_handler(self) -> None:
+        """Run mod install handler when pressing install button."""
         self._view.install_action.triggered.connect(
             self._install_mod_handler,
         )
 
     def _connect_uninstall_button_to_uinstall_mod_handler(self) -> None:
+        """Run mod uninstall handler when pressing install button."""
         self._view.uninstall_action.triggered.connect(
             self._uninstall_mod_handler,
         )
 
     def _install_mod_handler(self):
+        """Install mod if game install folder set and mod selected."""
         self._view.mod_table.setItem(
             self._selected_row,
             2,
@@ -189,6 +214,7 @@ class M3:
         self._model.write_to_mod_list_file()
 
     def _uninstall_mod_handler(self):
+        """Install mod if game install folder set and mod selected."""
         self._view.mod_table.setItem(
             self._selected_row,
             2,
