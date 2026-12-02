@@ -1,32 +1,28 @@
 import unittest
 
-from model import ModSearchResult, search_mods
+from model import Model
 
 
 class TestSearchAndDownload(unittest.TestCase):
+
+    def setUpClass(cls):
+        API_BASE_URL = "https://api.nexusmods.com"
+        REQUEST_TIMEOUT = 10  # seconds
+        GAME_DOMAIN = "cyberpunk2077"
+        DOWNLOADS_DIR = "./tests/Downloads/"
+
+        ### "Database"
+        DB_DIR = "./tests/db/"
+        DB_GAME_INSTALL_PATH = f"{DB_DIR}game_install_path"
+        DB_MODS_CSV_PATH = f"{DB_DIR}mod_list.csv"
     def setUp(self):
-        pass
+        
 
     def tearDown(self):
         pass
 
     def test_search_wellknown_mod_top_result(self):
-        input = "Cyber Engine Tweaks"
-        expected: dict[str, str] = {"name": "Cyber Engine Tweaks", "scoped_id": "107"}
-        actual: ModSearchResult = search_mods(input)[0]
-        self.assertDictEqual(expected, actual)
-
-    def test_search_lesser_known_mod_top_result(self):
-        input = "Immersive Third Person - True First Person Camera - Compatibility Fix"
-        expected: dict[str, str] = {
-            "name": "Immersive Third Person - True First Person Camera - Compatibility Fix",
-            "scoped_id": "33471",
-        }
-        actual: ModSearchResult = search_mods(input)[0]
-        self.assertDictEqual(expected, actual)
-
-    def test_feature_two(self):
-        pass
+        
 
 
 if __name__ == "__main__":

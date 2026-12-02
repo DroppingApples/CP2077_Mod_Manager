@@ -12,15 +12,7 @@ from dotenv import load_dotenv
 if TYPE_CHECKING:
     from requests.models import Response
 
-from constants import (
-    API_BASE_URL,
-    DB_DIR,
-    DB_GAME_INSTALL_PATH,
-    DB_MODS_CSV_PATH,
-    DOWNLOADS_DIR,
-    GAME_DOMAIN,
-    REQUEST_TIMEOUT,
-)
+
 from mod import DownloadStatus, InstallStatus, Mod, TreeSet
 
 ScopedId = NewType("ScopedId", str)
@@ -46,12 +38,26 @@ class Model:
 
     """
 
-    def __init__(self):
+    def __init__(
+        self,
+        downloads_dir: str,
+        db_dir: str,
+        game_domain: str,
+        requests_timeout: int,
+        api_base_url: str,
+    ):
         """Initialize Model class."""
-        self.game_install_path: str = self._get_game_install_storage_path()
         self.mods: list[Mod] = []
-        self._create_dir(DOWNLOADS_DIR)
-        self._create_dir(DB_DIR)
+        self.api_base_url: str = api_base_url
+        self.game_domain: str = game_domain
+        self.downloads_dir: str = downloads_dir
+        self.requests_timeout: int = requests_timeout
+        self.db_dir: str = db_dir
+        self.db_game_install_path = f"{db_dir}game_install_path"
+        self.mods_csv_path = f"{db_dir}mod_list.csv"
+        self.game_install_path: str = self._get_game_install_storage_path()
+        self._create_dir(directory=downloads_dir)
+        self._create_dir(directory=db_dir)
         self._create_mod_list_file()
         self._read_mod_list_file()
         for m in self.mods:
@@ -59,10 +65,9 @@ class Model:
 
     def get_mod_tree(self, m: Mod) -> TreeSet:
         """Read mod archive and return a set of file paths."""
-        mod_path = Path(DOWNLOADS_DIR) / Path(
+        mod_path = Path(self.downloads_dir) / Path(
             f"{m.name} V{m.version}.zip",
         )
-        print("MOD path:", mod_path)
         archive = zipfile.ZipFile(mod_path, "r")
         file_list: list[str] = archive.namelist()
         abs_file_list: list[str] = [
@@ -71,25 +76,26 @@ class Model:
         return TreeSet({Path(af) for af in abs_file_list})
 
     def _get_game_install_storage_path(self) -> str:
-        if not Path(DB_GAME_INSTALL_PATH).exists():
+        if not Path(self.db_game_install_path).exists():
             return ""
-        return Path(DB_GAME_INSTALL_PATH).read_text()
+        return Path(self.db_game_install_path).read_text()
 
-    def _create_dir(self, directory) -> None:
+    def _create_dir(self, directory: str) -> None:
         dir_path = Path(directory)
         if not dir_path.is_dir():
             Path.mkdir(dir_path)
 
     def _create_mod_list_file(self) -> None:
-        if not Path(DB_MODS_CSV_PATH).exists():
-            Path(DB_MODS_CSV_PATH).touch()
+        if not Path(self.mods_csv_path).exists():
+            Path(self.mods_csv_path).touch()
 
     def store_game_install_path(self) -> None:
-        with Path(DB_GAME_INSTALL_PATH).open("w") as f:
+        """Write the game install directory to .csv file."""
+        with Path(self.db_game_install_path).open("w") as f:
             f.write(self.game_install_path)
 
     def _read_mod_list_file(self) -> None:
-        with Path(DB_MODS_CSV_PATH).open(newline="") as csvfile:
+        with Path(self.mods_csv_path).open(newline="") as csvfile:
             mod_list = csv.reader(csvfile, delimiter=";")
             for m in mod_list:
                 name = m[0]
@@ -102,7 +108,8 @@ class Model:
                 )
 
     def write_to_mod_list_file(self) -> None:
-        with Path(DB_MODS_CSV_PATH).open(newline="", mode="w") as csvfile:
+        """Write the current state of all mods to .csv file."""
+        with Path(self.mods_csv_path).open(newline="", mode="w") as csvfile:
             csv_writer = csv.writer(csvfile, delimiter=";")
             for m in self.mods:
                 if m.tree:
@@ -127,8 +134,10 @@ class Model:
                     )
 
     def install_mod(self, mod) -> None:
-        print("Installing", mod)
-        archive_path = Path(DOWNLOADS_DIR + f"{mod.name} V{mod.version}.zip")
+        """Extract mod to game install path."""
+        archive_path = Path(
+            self.downloads_dir + f"{mod.name} V{mod.version}.zip",
+        )
         with zipfile.ZipFile(archive_path, "r") as archive:
             archive.extractall(path=self.game_install_path)
             print(
@@ -137,10 +146,9 @@ class Model:
             )
 
     def uninstall_mod(self, mod: Mod) -> None:
-        print("Uninstalling", mod)
+        """Remove mod files from game install path."""
         if mod.tree:
             for entry in mod.tree:
-                print("Removing:", entry)
                 if entry.is_file():
                     entry.unlink(missing_ok=True)
             for entry in mod.tree:
@@ -151,6 +159,7 @@ class Model:
         self._remove_empty_folders()
 
     def _remove_empty_folders(self) -> None:
+        """Run os.walk() from down to top to remove empty folders."""
         deleted = set()
         for current_dir, subdirs, files in os.walk(
             top=self.game_install_path,
@@ -186,8 +195,8 @@ class Model:
         return api_key
 
     def populate_mods(self) -> None:
-        """Read Download folder and append mods to model.mods member."""
-        for file_path in Path(DOWNLOADS_DIR).iterdir():
+        """Read Download folder and append mods to model.mods."""
+        for file_path in Path(self.downloads_dir).iterdir():
             # Awful hack!
             # "Downloads/"" and ".zip" are stripped from path
             path_fragments: list[str] = str(
@@ -197,9 +206,7 @@ class Model:
                 maxsplit=1,
             )
             mod_name, version = path_fragments[0], path_fragments[-1]
-            self.mods.append(
-                Mod(mod_name, version),
-            )
+            self.mods.append(Mod(mod_name, version))
 
     def store_mod_archive(
         self,
@@ -209,7 +216,7 @@ class Model:
     ) -> None:
         """Store mod archive in the Downloads directory."""
         archive_path = (
-            Path.cwd() / f"{DOWNLOADS_DIR}/{mod_name} V{mod_version}.zip"
+            Path.cwd() / f"{self.downloads_dir}/{mod_name} V{mod_version}.zip"
         )
         with archive_path.open("x"):
             archive_path.write_bytes(archive_contents)
@@ -223,24 +230,20 @@ class Model:
             "apikey": self.get_api_key(),
             "Content-Type": "application/json",
         }
-        mod_search_url: str = f"{API_BASE_URL}/v3/mods/search"
+        mod_search_url: str = f"{self.api_base_url}/v3/mods/search"
 
         mod_search_payload = {
             "query": f"{query}",
-            "filters": {"games": [f"{GAME_DOMAIN}"]},
+            "filters": {"games": [f"{self.game_domain}"]},
         }
-
         mod_search_resp: Response = requests.post(
             mod_search_url,
             headers=search_header,
             json=mod_search_payload,
-            timeout=REQUEST_TIMEOUT,
+            timeout=self.requests_timeout,
         )
-
         parsed_resp = mod_search_resp.json()
-
         parsed_mods: dict = parsed_resp["data"]["mods"]
-
         search_results: list[SearchResult] = []
         for mod in parsed_mods:
             search_result: SearchResult = {
@@ -270,13 +273,15 @@ class Model:
 
         """
         # This url query get "main" file!
-        list_files_url: str = f"{API_BASE_URL}/v1/games/{GAME_DOMAIN}/\
+        list_files_url: str = (
+            f"{self.api_base_url}/v1/games/{self.game_domain}/\
 mods/{scoped_id}/files.json?category=main"
+        )
 
         list_files_resp: Response = requests.get(
             list_files_url,
             headers={"apikey": self.get_api_key()},
-            timeout=REQUEST_TIMEOUT,
+            timeout=self.requests_timeout,
         )
         parsed_resp: dict = list_files_resp.json()
         mod_version = parsed_resp["files"][0]["version"]
@@ -301,12 +306,14 @@ mods/{scoped_id}/files.json?category=main"
             Http URL to CDN server hosting the file.
 
         """
-        download_links_url = f"{API_BASE_URL}/v1/games/{GAME_DOMAIN}/\
+        download_links_url = (
+            f"{self.api_base_url}/v1/games/{self.game_domain}/\
 mods/{scoped_id}/files/{file_id}/download_link.json"
+        )
         list_files_resp: Response = requests.get(
             download_links_url,
             headers={"apikey": self.get_api_key()},
-            timeout=REQUEST_TIMEOUT,
+            timeout=self.requests_timeout,
         )
         parsed_resp: dict = list_files_resp.json()
         # Servers are sorted by performance metrics in desc order,
@@ -331,7 +338,7 @@ mods/{scoped_id}/files/{file_id}/download_link.json"
         zip_resp: Response = requests.get(
             cdn_server_url,
             headers={"apikey": self.get_api_key()},
-            timeout=REQUEST_TIMEOUT,
+            timeout=self.requests_timeout,
         )
         return zip_resp.content
 
