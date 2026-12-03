@@ -67,7 +67,8 @@ Jakob Nilsson
 ## Change log
 
 - 0.1.0 - First version containing a README and License.md
-
+- 0.1.1 - Corrected typos in license and switched to Pyside6 to allow MIT.
+- 
 ## License
 
 M3 is distributed under the MIT license. See [`LICENSE`](LICENSE.md) for more details.

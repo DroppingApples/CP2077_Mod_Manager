@@ -1,6 +1,6 @@
 """The Controller class for Minimal Mod Manager (M3)."""
 
-from PyQt6.QtWidgets import QDialog, QListWidgetItem, QTableWidgetItem
+from PySide6.QtWidgets import QDialog, QListWidgetItem, QTableWidgetItem
 
 from mod import InstallStatus, Mod
 from model import Model, SearchResult
@@ -30,7 +30,6 @@ class M3:
         self._model: Model = model
         self._view: M3Window = view
         self._search_results: list[SearchResult] = []
-
         if self._model.game_install_path:
             self._view.download_button.setEnabled(True)
         self._connect_signals_and_slots()

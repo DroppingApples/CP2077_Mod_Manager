@@ -1,7 +1,7 @@
 """The View module for Minimal Mod Manager (M3)."""
 
-from PyQt6.QtGui import QAction, QColor
-from PyQt6.QtWidgets import (
+from PySide6.QtGui import QAction, QColor
+from PySide6.QtWidgets import (
     QAbstractItemView,
     QFileDialog,
     QFormLayout,
