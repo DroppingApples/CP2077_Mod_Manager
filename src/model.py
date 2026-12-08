@@ -41,7 +41,7 @@ class Model:
     def __init__(
         self,
         downloads_dir: str,
-        db_dir: str,
+        data_dir: str,
         game_domain: str,
         requests_timeout: int,
         api_base_url: str,
@@ -52,12 +52,12 @@ class Model:
         self.game_domain: str = game_domain
         self.downloads_dir: str = downloads_dir
         self.requests_timeout: int = requests_timeout
-        self.db_dir: str = db_dir
-        self.db_game_install_path = f"{db_dir}game_install_path"
-        self.mods_csv_path = f"{db_dir}mod_list.csv"
+        self.data_dir: str = data_dir
+        self.db_game_install_path = f"{data_dir}/game_install_path"
+        self.mods_csv_path = f"{data_dir}/mod_list.csv"
         self.game_install_path: str = self._get_game_install_storage_path()
         self._create_dir(directory=downloads_dir)
-        self._create_dir(directory=db_dir)
+        self._create_dir(directory=data_dir)
         self._create_mod_list_file()
         self._read_mod_list_file()
         for m in self.mods:
@@ -95,6 +95,7 @@ class Model:
             f.write(self.game_install_path)
 
     def _read_mod_list_file(self) -> None:
+        """Read CSV mod data into self.mods."""
         with Path(self.mods_csv_path).open(newline="") as csvfile:
             mod_list = csv.reader(csvfile, delimiter=";")
             for m in mod_list:
@@ -208,8 +209,7 @@ class Model:
             mod_name, version = path_fragments[0], path_fragments[-1]
             self.mods.append(Mod(mod_name, version))
 
-    def store_mod_archive(
-        self,
+    def store_mod_archive(self,
         archive_contents: bytes,
         mod_name: str,
         mod_version: str,

@@ -29,6 +29,7 @@ class M3:
         """
         self._model: Model = model
         self._view: M3Window = view
+
         self._search_results: list[SearchResult] = []
         if self._model.game_install_path:
             self._view.download_button.setEnabled(True)
@@ -58,7 +59,9 @@ class M3:
         self._view.mod_table.setItem(
             num_rows - 1,
             1,
-            QTableWidgetItem(mod.version),
+            QTableWidgetItem(
+                mod.version if mod.version is not None else "None",
+            ),
         )
         self._view.mod_table.setItem(
             num_rows - 1,
@@ -81,6 +84,7 @@ class M3:
 
     def _connect_signals_and_slots(self):
         """Call individual methods for creation of signals and slots."""
+        self._connect_search_line()
         self._connect_search_button_to_search_for_mods_handler()
         self._connect_download_button_to_download_mod_handler()
         self._connect_game_folder_button_to_file_dialog()
@@ -88,6 +92,20 @@ class M3:
         self._connect_active_mod_table_row_to_uninstall_action()
         self._connect_install_button_to_install_mod_handler()
         self._connect_uninstall_button_to_uinstall_mod_handler()
+
+    def _connect_search_line(self) -> None:
+        """Activate search button, allow search if query text exists."""
+        self._view.search_line.textEdited.connect(self._query_checker)
+        self._view.search_line.returnPressed.connect(
+            self._search_for_mods_handler,
+        )
+
+    def _query_checker(self) -> None:
+        """Control enabled state of search button."""
+        if len(self._view.search_line.text()) <= 1:
+            self._view.search_button.setEnabled(False)
+        else:
+            self._view.search_button.setEnabled(True)
 
     def _connect_active_mod_table_row_to_install_action(self) -> None:
         """Mod table row selection trigger for install button."""
@@ -100,11 +118,6 @@ class M3:
         self._view.mod_table.cellClicked.connect(
             self._ready_uninstall_candidate,
         )
-
-    # def _connect_active_mod_table_row_to_remove_action(self) -> None:
-    #     self._view.mod_table.cellClicked.connect(
-    #         self._ready_remove_candidate,
-    #     )
 
     def _ready_install_candidate(self, row, _) -> None:
         """
@@ -201,7 +214,7 @@ class M3:
         )
 
     def _install_mod_handler(self):
-        """Install mod if game install folder set and mod selected."""
+        """Install mod if game install folder set."""
         self._view.mod_table.setItem(
             self._selected_row,
             2,
@@ -209,11 +222,11 @@ class M3:
         )
         if self._model.game_install_path:
             self._model.install_mod(self._selected_mod)
-        self._selected_mod.status["install"] = InstallStatus.INSTALLED
-        self._model.write_to_mod_list_file()
+            self._selected_mod.status["install"] = InstallStatus.INSTALLED
+            self._model.write_to_mod_list_file()
 
     def _uninstall_mod_handler(self):
-        """Install mod if game install folder set and mod selected."""
+        """Uninstall selected mod."""
         self._view.mod_table.setItem(
             self._selected_row,
             2,
@@ -269,13 +282,19 @@ class M3:
 
     def _search_for_mods_handler(self) -> None:
         """Handle searching for mods."""
-        self._print_log(msg="Searching for mods...")
         query: str | None = self._read_search_line()
         if not query:
-            self._print_log(
+            self._view.search_line.setPlaceholderText(
                 "No query provided, search aborted",
             )
+
             return
+        if len(query) == 1:
+            self._print_log(
+                "Please provide a longer search query",
+            )
+            return
+
         self._print_log(
             msg=f'Searching for mods with query "{query}"...',
         )

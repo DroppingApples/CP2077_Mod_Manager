@@ -1,11 +1,15 @@
 """The View module for Minimal Mod Manager (M3)."""
 
-from PySide6.QtGui import QAction, QColor
+from pathlib import Path
+
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QAction, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QListWidget,
     QMainWindow,
@@ -19,37 +23,11 @@ from PySide6.QtWidgets import (
 )
 
 from constants import (
-    BUTTON_HEIGHT,
-    BUTTON_WIDTH,
     DEFAULT_WINDOW_HEIGHT,
     DEFAULT_WINDOW_WIDTH,
-    LINE_EDIT_HEIGHT,
-    LINE_EDIT_WIDTH,
     PROGRESS_BAR_HEIGHT,
     PROGRESS_BAR_WIDTH,
 )
-
-
-def _get_rgb_from_hex(code) -> QColor:
-    """
-    Get rgb Qcolor value from HEX.
-
-    Parameters
-    ----------
-    code : str
-        Hexadecimal code for a specific color.
-
-    Returns
-    -------
-    QColor
-        Object containing a rgb color value.
-
-    """
-    code_hex = code.replace("#", "")
-    rgb: tuple[int, ...] = tuple(
-        int(code_hex[i : i + 2], 16) for i in (0, 2, 4)
-    )
-    return QColor.fromRgb(rgb[0], rgb[1], rgb[2])
 
 
 class M3Window(QMainWindow):
@@ -65,8 +43,9 @@ class M3Window(QMainWindow):
         """
         super().__init__()
         self.setWindowTitle("Minimal Mod Manager - Cyberpunk 2077")
-        self.setFixedSize(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)
-
+        self.setFixedSize(
+            QSize(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT),
+        )
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         self._status_bar = QStatusBar()
@@ -74,19 +53,56 @@ class M3Window(QMainWindow):
         self.toolbar = QToolBar("Main Toolbar")
         self.addToolBar(self.toolbar)
 
-        self._outer_layout = QVBoxLayout(central_widget)
+        self._central_layout = QVBoxLayout(central_widget)
         self._first_row_layout = QHBoxLayout()
         self._second_row_layout = QHBoxLayout()
+
         self._outer_search_layout = QVBoxLayout()
         self._search_line_layout = QFormLayout()
         self._outer_search_layout.addLayout(self._search_line_layout)
-        self._second_row_layout.addLayout(self._outer_search_layout)
-        self._outer_layout.addLayout(self._first_row_layout)
-        self._outer_layout.addLayout(self._second_row_layout)
-
+        self._second_row_layout.addLayout(self._outer_search_layout, stretch=2)
         self._create_widgets()
-
+        self._outer_search_layout.addWidget(
+            self.search_results_view,
+        )
         self._search_line_layout.addRow(self.search_button, self.search_line)
+        self._search_line_layout.setAlignment(
+            self.search_button,
+            Qt.AlignmentFlag.AlignBaseline,
+        )
+        self._search_line_layout.setAlignment(
+            self.search_line,
+            Qt.AlignmentFlag.AlignBaseline,
+        )
+
+        self._outer_right_layout = QVBoxLayout()
+        ### Testing of img_widget START
+        self.img_widget = QLabel("Mod image")
+        img_path = Path(__file__).parent.parent / "images" / "test.webp"
+        img_pix = QPixmap(img_path)
+        img_size = self.img_widget.size()
+        print(img_size)
+        scaled_img_pix = img_pix.scaled(
+            img_size,
+            Qt.AspectRatioMode.KeepAspectRatio,
+        )
+        self.img_widget.setPixmap(scaled_img_pix)
+        self._outer_right_layout.addWidget(self.img_widget, stretch=4)
+        ### Testing of img_widget FIN
+        self._outer_right_layout.addWidget(
+            self.download_button,
+            stretch=1,
+            alignment=Qt.AlignmentFlag.AlignBottom,
+        )
+        self._outer_right_layout.addWidget(
+            self.game_folder_button,
+            stretch=1,
+            alignment=Qt.AlignmentFlag.AlignBottom,
+        )
+
+        self._second_row_layout.addLayout(self._outer_right_layout, stretch=1)
+        self._central_layout.addLayout(self._first_row_layout)
+        self._central_layout.addLayout(self._second_row_layout)
 
     def _create_widgets(self) -> None:
         self._create_mod_table()
@@ -123,18 +139,19 @@ class M3Window(QMainWindow):
 
     def _create_search_results_view(self) -> None:
         self.search_results_view = QListWidget()
-        self._outer_search_layout.addWidget(self.search_results_view)
 
     def _create_search_line(self) -> None:
         self.search_line = QLineEdit()
-        self.search_line.setFixedHeight(LINE_EDIT_HEIGHT)
-        self.search_line.setFixedWidth(LINE_EDIT_WIDTH)
+        self.search_line.setPlaceholderText("Type here to search for mods...")
+        # self.search_line.setFixedHeight(LINE_EDIT_HEIGHT)
+        # self.search_line.setFixedWidth(LINE_EDIT_WIDTH)
 
     def _create_search_button(self) -> None:
         self.search_button = QPushButton()
-        self.search_button.setText("Search for Mods")
-        self.search_button.setFixedHeight(BUTTON_HEIGHT)
-        self.search_button.setFixedWidth(BUTTON_WIDTH)
+        self.search_button.setEnabled(False)
+        self.search_button.setText("Search for mods...")
+        # self.search_button.setFixedHeight(BUTTON_HEIGHT)
+        # self.search_button.setFixedWidth(BUTTON_WIDTH)
 
     def _create_progress_bar(self) -> None:
         self.progress_bar = QProgressBar()
@@ -146,16 +163,16 @@ class M3Window(QMainWindow):
         self.download_button = QPushButton()
         self.download_button.setEnabled(False)
         self.download_button.setText("Download Mod")
-        self.download_button.setFixedHeight(BUTTON_HEIGHT)
-        self.download_button.setFixedWidth(BUTTON_WIDTH)
-        self._second_row_layout.addWidget(self.download_button)
+        self.download_button.setObjectName("dl_btn")
+        # self.download_button.setFixedHeight(BUTTON_HEIGHT)
+        # self.download_button.setFixedWidth(BUTTON_WIDTH)
 
     def _create_game_folder_button(self) -> None:
         self.game_folder_button = QPushButton()
         self.game_folder_button.setText("Set game folder...")
-        self.game_folder_button.setFixedHeight(BUTTON_HEIGHT)
-        self.game_folder_button.setFixedWidth(BUTTON_WIDTH)
-        self._second_row_layout.addWidget(self.game_folder_button)
+        self.game_folder_button.setObjectName("gf_btn")
+        # self.game_folder_button.setFixedHeight(BUTTON_HEIGHT)
+        # self.game_folder_button.setFixedWidth(BUTTON_WIDTH)
 
     def _create_tool_bar_buttons(self) -> None:
         self.install_action = QAction("Install Selected Mod")
@@ -164,11 +181,11 @@ class M3Window(QMainWindow):
 
         self.uninstall_action = QAction("Uninstall Selected Mod")
         self.toolbar.addAction(self.uninstall_action)
-        self.install_action.setEnabled(False)
+        self.uninstall_action.setEnabled(False)
 
         self.remove_action = QAction("Remove Selected Mod")
-        self.toolbar.addAction(self.uninstall_action)
-        self.install_action.setEnabled(False)
+        self.toolbar.addAction(self.remove_action)
+        self.remove_action.setEnabled(False)
 
     def create_file_dialog(self) -> None:
         """Create file dialog for selecting game root install folder."""
