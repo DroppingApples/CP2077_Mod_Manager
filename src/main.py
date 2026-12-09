@@ -8,17 +8,16 @@ Main also calls the Qt event loop and presents the main window.
 """
 
 import sys
+from pathlib import Path
 
 from PySide6.QtGui import QFont, QFontDatabase
 from PySide6.QtWidgets import QApplication
-from pathlib import Path
+
 from constants import (
     API_BASE_URL,
-    DB_DIR,
-    DOWNLOADS_DIR,
     GAME_DOMAIN,
-    REQUEST_TIMEOUT,
     MAIN_FONT_SIZE,
+    REQUEST_TIMEOUT,
 )
 from controller import M3
 from model import Model
@@ -39,6 +38,7 @@ def load_font(font_path: str) -> QFont:
         raise RuntimeError(msg)
     family = families[0]
     return QFont(family, pointSize=MAIN_FONT_SIZE)
+
 
 def load_qss(stylesheet_path: str) -> str:
     """Read a .qss file and return its contents as a string."""

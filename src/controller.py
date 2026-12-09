@@ -1,5 +1,6 @@
 """The Controller class for Minimal Mod Manager (M3)."""
 
+from PySide6.QtCore import QItemSelection
 from PySide6.QtWidgets import QDialog, QListWidgetItem, QTableWidgetItem
 
 from mod import InstallStatus, Mod
@@ -36,6 +37,7 @@ class M3:
         self._connect_signals_and_slots()
         for mod in self._model.mods:
             self._add_mod_to_table(mod)
+        self._view.mod_table.selectRow(0)
 
     def _add_mod_to_table(self, mod: Mod) -> None:
         """
@@ -85,11 +87,16 @@ class M3:
     def _connect_signals_and_slots(self):
         """Call individual methods for creation of signals and slots."""
         self._connect_search_line()
+
         self._connect_search_button_to_search_for_mods_handler()
+
         self._connect_download_button_to_download_mod_handler()
+
         self._connect_game_folder_button_to_file_dialog()
+
         self._connect_active_mod_table_row_to_install_action()
         self._connect_active_mod_table_row_to_uninstall_action()
+
         self._connect_install_button_to_install_mod_handler()
         self._connect_uninstall_button_to_uinstall_mod_handler()
 
@@ -112,6 +119,10 @@ class M3:
         self._view.mod_table.cellClicked.connect(
             self._ready_install_candidate,
         )
+        # See Pyside book by M Fitzpatrick version 6.1, p. 46
+        self._view.mod_table.selectionModel().selectionChanged.connect(
+            self._ready_install_candidate,
+        )
 
     def _connect_active_mod_table_row_to_uninstall_action(self) -> None:
         """Mod table row selection trigger for uninstall button."""
@@ -119,7 +130,7 @@ class M3:
             self._ready_uninstall_candidate,
         )
 
-    def _ready_install_candidate(self, row, _) -> None:
+    def _ready_install_candidate(self, row: int | QItemSelection, _) -> None:
         """
         Logic to select mod for installation.
 
@@ -129,8 +140,12 @@ class M3:
             Row index of the selected mod in the mod table.
 
         """
-        self._selected_row: int = row
-        mod_item: QTableWidgetItem | None = self._view.mod_table.item(row, 0)
+        if isinstance(row, QItemSelection):
+            self._selected_row: int = row.data().indexes()[0].row()
+        mod_item: QTableWidgetItem | None = self._view.mod_table.item(
+            self._selected_row,
+            0,
+        )
         if mod_item:
             self._selected_mod = [  # noqa: RUF015
                 mod for mod in self._model.mods if mod.name == mod_item.text()
@@ -146,10 +161,9 @@ class M3:
             return
 
         self._view.install_action.setEnabled(True)
-        if mod_item:
-            self._view.install_action.setText(
-                f"install {self._selected_mod.name}",
-            )
+        self._view.install_action.setText(
+            f"install {self._selected_mod.name}",
+        )
 
     def _ready_uninstall_candidate(self, row, _) -> None:
         """
@@ -207,12 +221,6 @@ class M3:
             self._install_mod_handler,
         )
 
-    def _connect_uninstall_button_to_uinstall_mod_handler(self) -> None:
-        """Run mod uninstall handler when pressing install button."""
-        self._view.uninstall_action.triggered.connect(
-            self._uninstall_mod_handler,
-        )
-
     def _install_mod_handler(self):
         """Install mod if game install folder set."""
         self._view.mod_table.setItem(
@@ -224,6 +232,14 @@ class M3:
             self._model.install_mod(self._selected_mod)
             self._selected_mod.status["install"] = InstallStatus.INSTALLED
             self._model.write_to_mod_list_file()
+            self._view.uninstall_action.setEnabled(True)
+            self._view.install_action.setEnabled(False)
+
+    def _connect_uninstall_button_to_uinstall_mod_handler(self) -> None:
+        """Run mod uninstall handler when pressing install button."""
+        self._view.uninstall_action.triggered.connect(
+            self._uninstall_mod_handler,
+        )
 
     def _uninstall_mod_handler(self):
         """Uninstall selected mod."""
@@ -234,8 +250,10 @@ class M3:
         )
         if self._model.game_install_path:
             self._model.uninstall_mod(self._selected_mod)
-        self._selected_mod.status["install"] = InstallStatus.NOT_INSTALLED
-        self._model.write_to_mod_list_file()
+            self._selected_mod.status["install"] = InstallStatus.NOT_INSTALLED
+            self._model.write_to_mod_list_file()
+            self._view.uninstall_action.setEnabled(False)
+            self._view.install_action.setEnabled(True)
 
     def _set_game_folder(self) -> None:
         """Prompt user with file dialog to set game install folder."""

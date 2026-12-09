@@ -1,0 +1,16 @@
+QPushButton {
+    background-color: #FFD300;
+    color: #456;
+}
+
+QPushButton:disabled {
+    background-color: #321;
+    color: #777;
+}
+
+QHeaderView::section {
+    background-color: rgb(71, 153, 176);
+    color: white;
+    height: 35px;
+    /* width: 150px;  */
+}

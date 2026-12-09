@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from requests.models import Response
 
 
-from mod import DownloadStatus, InstallStatus, Mod, TreeSet
+from mod import DownloadStatus, InstallStatus, Mod
 
 ScopedId = NewType("ScopedId", str)
 
@@ -63,7 +63,7 @@ class Model:
         for m in self.mods:
             m.tree = self.get_mod_tree(m)
 
-    def get_mod_tree(self, m: Mod) -> TreeSet:
+    def get_mod_tree(self, m: Mod) -> set[Path]:
         """Read mod archive and return a set of file paths."""
         mod_path = Path(self.downloads_dir) / Path(
             f"{m.name} V{m.version}.zip",
@@ -73,7 +73,7 @@ class Model:
         abs_file_list: list[str] = [
             f"{self.game_install_path}/{f}" for f in file_list
         ]
-        return TreeSet({Path(af) for af in abs_file_list})
+        return {Path(af) for af in abs_file_list}
 
     def _get_game_install_storage_path(self) -> str:
         if not Path(self.db_game_install_path).exists():
@@ -137,7 +137,7 @@ class Model:
     def install_mod(self, mod) -> None:
         """Extract mod to game install path."""
         archive_path = Path(
-            self.downloads_dir + f"{mod.name} V{mod.version}.zip",
+            self.downloads_dir + f"/{mod.name} V{mod.version}.zip",
         )
         with zipfile.ZipFile(archive_path, "r") as archive:
             archive.extractall(path=self.game_install_path)
@@ -209,7 +209,8 @@ class Model:
             mod_name, version = path_fragments[0], path_fragments[-1]
             self.mods.append(Mod(mod_name, version))
 
-    def store_mod_archive(self,
+    def store_mod_archive(
+        self,
         archive_contents: bytes,
         mod_name: str,
         mod_version: str,

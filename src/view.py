@@ -25,9 +25,8 @@ from PySide6.QtWidgets import (
 from constants import (
     DEFAULT_WINDOW_HEIGHT,
     DEFAULT_WINDOW_WIDTH,
-    PROGRESS_BAR_HEIGHT,
-    PROGRESS_BAR_WIDTH,
 )
+from paths import Paths
 
 
 class M3Window(QMainWindow):
@@ -51,6 +50,10 @@ class M3Window(QMainWindow):
         self._status_bar = QStatusBar()
         self.setStatusBar(self._status_bar)
         self.toolbar = QToolBar("Main Toolbar")
+        #Prevent user from toggling tool bar up top.
+        self.toolbar.setContextMenuPolicy(
+            Qt.ContextMenuPolicy.PreventContextMenu,
+        )
         self.addToolBar(self.toolbar)
 
         self._central_layout = QVBoxLayout(central_widget)
@@ -61,7 +64,12 @@ class M3Window(QMainWindow):
         self._search_line_layout = QFormLayout()
         self._outer_search_layout.addLayout(self._search_line_layout)
         self._second_row_layout.addLayout(self._outer_search_layout, stretch=2)
+
         self._create_widgets()
+
+        self._first_row_layout.addWidget(self.mod_table, stretch=1)
+        self._first_row_layout.addWidget(self.log_view, stretch=2)
+
         self._outer_search_layout.addWidget(
             self.search_results_view,
         )
@@ -78,7 +86,7 @@ class M3Window(QMainWindow):
         self._outer_right_layout = QVBoxLayout()
         ### Testing of img_widget START
         self.img_widget = QLabel("Mod image")
-        img_path = Path(__file__).parent.parent / "images" / "test.webp"
+        img_path = Paths.image_file("test.webp")
         img_pix = QPixmap(img_path)
         img_size = self.img_widget.size()
         print(img_size)
@@ -117,6 +125,7 @@ class M3Window(QMainWindow):
 
     def _create_mod_table(self) -> None:
         self.mod_table = QTableWidget()
+        self.mod_table.clearSelection()
         self.mod_table.setEditTriggers(
             QTableWidget.EditTrigger.NoEditTriggers,
         )
@@ -131,11 +140,9 @@ class M3Window(QMainWindow):
         self.mod_table.setHorizontalHeaderLabels(
             ["Mod Name", "Version", "Installed?"],
         )
-        self._first_row_layout.addWidget(self.mod_table, stretch=1)
 
     def _create_log_view(self) -> None:
         self.log_view = QListWidget()
-        self._first_row_layout.addWidget(self.log_view, stretch=2)
 
     def _create_search_results_view(self) -> None:
         self.search_results_view = QListWidget()
@@ -155,8 +162,6 @@ class M3Window(QMainWindow):
 
     def _create_progress_bar(self) -> None:
         self.progress_bar = QProgressBar()
-        self.progress_bar.setFixedHeight(PROGRESS_BAR_HEIGHT)
-        self.progress_bar.setFixedWidth(PROGRESS_BAR_WIDTH)
         self._status_bar.addPermanentWidget(self.progress_bar)
 
     def _create_download_button(self) -> None:

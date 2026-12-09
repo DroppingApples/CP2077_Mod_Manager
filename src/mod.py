@@ -2,10 +2,6 @@
 
 from enum import Enum
 from pathlib import Path
-from typing import NewType
-
-Dependency = NewType("Dependency", "Mod")
-TreeSet = NewType("TreeSet", set[Path])
 
 
 class InstallStatus(Enum):
